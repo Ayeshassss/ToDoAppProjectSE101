@@ -1,0 +1,143 @@
+
+{% extends "base.html" %}
+
+{% block title %}To-Do List | Dashboard {% endblock %}
+
+{% block extra_head %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}">
+{% endblock %}
+
+{% block content %}
+
+{% macro task_table(rows, empty_message) %}
+    {% if rows %}
+        <table border="1">
+            <thead>
+                <tr>
+                    <th>State</th>
+                    <th>Task</th>
+                    <th>Status</th>
+                    <th>Tags</th>
+                    <th>Started</th>
+                    <th>Due</th>
+                    <th>Finish</th>
+                    <th>Edit</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for task in rows %}
+                <tr>
+                    <td>{{ task['state'] }}</td>
+                    <td>{{ task['item'] }}</td>
+                    <td>{{ task['status'] }}</td>
+                    <td>{{ task['tags'] }}</td>
+                    <td>{{ task['started'].strftime('%Y-%m-%d') if task['started'] else '' }}</td>
+                    <td>{{ task['due'].strftime('%Y-%m-%d') if task['due'] else '' }}</td>
+                    <td>
+                        <form action="{{ url_for('finish_task') }}" method="POST">
+
+                            <!-- CSRF protection -->
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                            <!-- Task identifier -->
+                            <input type="hidden" name="item" value="{{ task['item'] }}">
+
+                            <button type="submit">Finish!</button>
+
+                        </form>
+                    </td>
+                    <td>
+                        <a href="{{ url_for(
+                            'edit_today_task',
+                            item=task['item']) }}">
+                            <button type="button">Edit</button>
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p>{{ empty_message }}</p>
+    {% endif %}
+{% endmacro %}
+
+
+
+    <div class = content_body>
+        <!-- Display messages from Flask -->
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                <div class = "flashfield">
+                {% for message in messages %}
+                    <p>{{ message }}</p>
+                {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+        <div id = "today-and-tomorrow">
+            <div id = "today">
+                <h2>Tasks For Today</h2>
+                <div id="today-tasks">
+                    {% include "_today_tasks.html" %}
+                </div>
+            </div>
+            <div id="tomorrow">
+                <h2>A Peek Into Tomorrow</h2>
+                <div id="tomorrow-tasks">
+                    {% include "_tomorrow_tasks.html" %}
+                </div>
+            </div>
+        </div>
+
+        <div id="next-suggest">
+            <h2>Next Task Suggestion</h2>
+            {% include "_next_task.html" %}
+        </div>
+
+        <div id = "upcoming">
+            <h2>Task Forecast: Your Upcoming Week</h2>
+            {{ task_table(upcoming_tasks, "No tasks overdue or due in the upcoming week!") }}
+        </div>
+    </div>
+
+<script>
+async function refreshTodayTasks() {
+    try {
+        const response = await fetch(
+            "{{ url_for('today_fragment') }}",
+            {cache: "no-store", credentials: "same-origin"}
+        );
+        if (response.redirected) {
+            window.location.assign(response.url);
+            return;
+        }
+        if (!response.ok) return;
+        const target = document.getElementById("today-tasks");
+        if (target) target.innerHTML = await response.text();
+    } catch (error) {
+        console.error("Unable to refresh today's tasks", error);
+    }
+}
+
+async function refreshTomorrowTasks() {
+    try {
+        const response = await fetch(
+            "{{ url_for('tomorrow_fragment') }}",
+            {cache: "no-store", credentials: "same-origin"}
+        );
+        if (response.redirected) {
+            window.location.assign(response.url);
+            return;
+        }
+        if (!response.ok) return;
+        const target = document.getElementById("tomorrow-tasks");
+        if (target) target.innerHTML = await response.text();
+    } catch (error) {
+        console.error("Unable to refresh tomorrow's tasks", error);
+    }
+}
+setInterval(refreshTodayTasks, 15000);
+setInterval(refreshTomorrowTasks, 15000);
+</script>
+{% endblock %}

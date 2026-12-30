@@ -1,0 +1,622 @@
+
+{% extends "base.html" %}
+
+{% block title %}To-Do List | Manage Tasks {% endblock %}
+
+{% block extra_head %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='manage.css') }}">
+{% endblock %}
+
+{% block content %}
+    <div class = content_body>
+        <!-- Display messages from Flask -->
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                <div class = "flashfield">
+                {% for message in messages %}
+                    <p>{{ message }}</p>
+                {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+        <div id = "add-task">
+            <h2>Add Task</h2>
+            <form action="{{ url_for('add_task') }}" method="post">
+            {{add_task_form.hidden_tag()}}
+            <p>
+                {{add_task_form.task_add.label}}<br>
+                {{add_task_form.task_add(size=32)}}
+                {% for error in add_task_form.task_add.errors %}
+                <span class = "form_error">[{{ error }}]</span>
+                {% endfor %}
+            </p>
+
+            <p>
+                {{ add_task_form.tags_add.label }}<br>
+                <div class="tag-autocomplete">
+                    {{ add_task_form.tags_add(size=32, id="tags_add", autocomplete="off") }}
+                    <div id="tags_add_suggestions" class="tag-suggestions"></div>
+                </div><br>
+                {% for error in add_task_form.tags_add.errors %}
+                <span class = "form_error">[{{ error }}]</span>
+                {% endfor %}
+            </p>
+
+            <p>
+                {{ add_task_form.status_add.label }}<br>
+                {{ add_task_form.status_add() }}<br>
+                {% for error in add_task_form.status_add.errors %}
+                <span class = "form_error">[{{ error }}]</span>
+                {% endfor %}
+            </p>
+
+            <p>
+                {{ add_task_form.start_add.label }}<br>
+                {{ add_task_form.start_add(size=32) }}<br>
+                {% for error in add_task_form.start_add.errors %}
+                <span class = "form_error">[{{ error }}]</span>
+                {% endfor %}
+            </p>
+
+            <p>
+                {{ add_task_form.due_add.label }}<br>
+                {{ add_task_form.due_add(size=32) }}<br>
+                {% for error in add_task_form.due_add.errors %}
+                <span class = "form_error">[{{ error }}]</span>
+                {% endfor %}
+            </p>
+
+            <p>{{add_task_form.submit()}}</p>
+            </form>
+        </div>
+
+        <div id = "update-task">
+            <h2>Update Task</h2>
+            <form id="update-form-argh" action="{{ url_for('edit_today_task', item=edit_item) if edit_item is defined and edit_item else url_for('manage_tasks') }}" method="post">
+                {{update_task_form.hidden_tag()}}
+                <p>
+                    <div class="mb-3">
+                        {{ update_task_form.task_search.label }}
+
+                        <div class="custom-dropdown" id="task-dropdown">
+
+                            {{ update_task_form.task_search(
+                                value=update_task_form.task_update.data or '',
+                                readonly=("item" in (request.view_args or {}))
+                            ) }}
+
+                            <div class="dropdown-content" id="task-dropdown-options">
+                                {% for item in available_task_items %}
+                                    <div
+                                        class="option"
+                                        data-value="{{ item }}"
+                                    >
+                                        {{ item }}
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        {% for error in update_task_form.task_update.errors %}
+                            <div class="form_error">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                </p>
+
+                <p>
+                    {{ update_task_form.tags_update.label }}<br>
+                    <div class="tag-autocomplete">
+                        {{ update_task_form.tags_update(size=32, id="tags_update", autocomplete="off") }}
+                        <div id="tags_update_suggestions" class="tag-suggestions"></div>
+                    </div><br>
+                    {% for error in update_task_form.tags_update.errors %}
+                    <span class = "form_error">[{{ error }}]</span>
+                    {% endfor %}
+                </p>
+
+                <p>
+                    {{ update_task_form.status_update.label }}<br>
+                    {{ update_task_form.status_update() }}<br>
+                    {% for error in update_task_form.status_update.errors %}
+                    <span class = "form_error">[{{ error }}]</span>
+                    {% endfor %}
+                </p>
+
+                <p>
+                    {{ update_task_form.start_update.label }}<br>
+                    {{ update_task_form.start_update(size=32) }}<br>
+                    {% for error in update_task_form.start_update.errors %}
+                    <span class = "form_error">[{{ error }}]</span>
+                    {% endfor %}
+                </p>
+
+                <p>
+                    {{ update_task_form.finished_update.label }}<br>
+                    {{ update_task_form.finished_update(size=32) }}<br>
+                    {% for error in update_task_form.finished_update.errors %}
+                    <span class = "form_error">[{{ error }}]</span>
+                    {% endfor %}
+                </p>
+
+                <p>
+                    {{ update_task_form.due_update.label }}<br>
+                    {{ update_task_form.due_update(size=32) }}<br>
+                    {% for error in update_task_form.due_update.errors %}
+                    <span class = "form_error">[{{ error }}]</span>
+                    {% endfor %}
+                </p>
+
+                <p>{{update_task_form.submit()}}</p>
+                <a href="{{ url_for('manage_tasks') }}">Cancel Update</a>
+            </form>
+        </div>
+
+        <div id = "delete-task">
+            <h2>Delete Task</h2>
+            <form id="delete-form" action="{{ url_for('delete_task') }}" method="post"
+                  onsubmit="return deleteNameIsValid() && confirm('Are you sure you want to delete this task? This cannot be undone.');">
+            {{delete_task_form.hidden_tag()}}
+            <p>
+                {{delete_task_form.task_delete.label}}<br>
+                <span class="task-search">
+                    {{delete_task_form.task_delete(size=32, autocomplete="off", placeholder="Search for a task...", role="combobox", **{"aria-controls": "delete-task-list", "aria-expanded": "false"})}}
+                    <span id="delete-task-list" class="task-search-list" role="listbox" hidden>
+                        {% for name in task_names() %}
+                        <span class="task-search-row" role="option" data-name="{{ name }}">{{ name }}</span>
+                        {% endfor %}
+                        <span class="task-search-empty" hidden>No matching tasks</span>
+                    </span>
+                </span>
+                <span class = "form_error" id="delete-client-error"></span>
+                {% for error in delete_task_form.task_delete.errors %}
+                <span class = "form_error">[{{ error }}]</span>
+                {% endfor %}
+            </p>
+
+            <p>{{delete_task_form.submit()}}</p>
+            </form>
+        </div>
+    </div>
+
+    <style>
+    #delete-task .task-search { position: relative; display: block; }
+    #delete-task .task-search input { padding: 8px 10px; border: 1px solid #c8ccd0; border-radius: 6px; outline: none; }
+    #delete-task .task-search input:focus { border-color: #3b82f6; box-shadow: 0 0 0 2px rgba(59,130,246,.25); }
+    #delete-task .task-search-list { display: block; position: absolute; left: 0; right: 0; top: 100%; margin: 4px 0 0; padding: 4px 0;
+        background: #fff; border: 1px solid #d5d8dc; border-radius: 6px;
+        box-shadow: 0 4px 12px rgba(0,0,0,.15); max-height: 200px; overflow-y: auto; z-index: 10; }
+    #delete-task .task-search-row, #delete-task .task-search-empty { display: block; padding: 8px 12px; }
+    #delete-task .task-search-row { cursor: pointer; }
+    #delete-task .task-search-row:hover, #delete-task .task-search-row.active { background: #eef3fb; }
+    #delete-task .task-search-empty { color: #777; }
+    #delete-task .task-search-list[hidden], #delete-task .task-search-row[hidden], #delete-task .task-search-empty[hidden] { display: none; }
+    </style>
+
+    <script id="update-task-data" type="application/json">
+        {{ update_task_data | default({}) | tojson }}
+    </script>
+
+    <script>
+    // Delete form: a searchable list of the user's own tasks. The name must be one of them, and only then
+    // does the confirmation box appear (the form's onsubmit runs deleteNameIsValid() first, then confirm();
+    // Cancel stops the form from being sent).
+		(function () {
+			var input = document.querySelector("#delete-form input[name='task_delete']");
+			var list = document.getElementById("delete-task-list");
+			var emptyRow = list.querySelector(".task-search-empty");
+			var rows = Array.prototype.slice.call(list.querySelectorAll(".task-search-row"));
+			var active = -1;
+
+			function visibleRows() { return rows.filter(function (r) { return !r.hidden; }); }
+			function setActive(index) {
+				var shown = visibleRows();
+				shown.forEach(function (r) { r.classList.remove("active"); });
+				active = shown.length ? (index + shown.length) % shown.length : -1;
+				if (active >= 0) { shown[active].classList.add("active"); shown[active].scrollIntoView({ block: "nearest" }); }
+			}
+			function filter() {
+				var text = input.value.trim().toLowerCase();
+				rows.forEach(function (r) { r.hidden = r.dataset.name.toLowerCase().indexOf(text) === -1; });
+				emptyRow.hidden = visibleRows().length > 0;
+				setActive(-1);
+			}
+			function open() { filter(); list.hidden = false; input.setAttribute("aria-expanded", "true"); }
+			function close() { list.hidden = true; input.setAttribute("aria-expanded", "false"); }
+			function choose(row) {
+				input.value = row.dataset.name;
+				document.getElementById("delete-client-error").textContent = "";
+				close();
+			}
+
+			input.addEventListener("focus", open);
+			input.addEventListener("input", function () {
+				document.getElementById("delete-client-error").textContent = "";
+				open();
+			});
+			input.addEventListener("keydown", function (event) {
+				if (event.key === "ArrowDown") { event.preventDefault(); if (list.hidden) { open(); } setActive(active + 1); }
+				else if (event.key === "ArrowUp") { event.preventDefault(); setActive(active - 1); }
+				else if (event.key === "Enter" && !list.hidden && active >= 0) { event.preventDefault(); choose(visibleRows()[active]); }
+				else if (event.key === "Escape") { close(); }
+			});
+			// mousedown (not click) so the choice happens before the input loses focus.
+			list.addEventListener("mousedown", function (event) {
+				var row = event.target.closest(".task-search-row");
+				if (row) { event.preventDefault(); choose(row); }
+			});
+			document.addEventListener("click", function (event) {
+				if (!event.target.closest("#delete-task .task-search")) { close(); }
+			});
+    	})();
+
+    	function deleteNameIsValid() {
+			var input = document.querySelector("#delete-form input[name='task_delete']");
+			var message = document.getElementById("delete-client-error");
+			var names = Array.prototype.map.call(
+				document.querySelectorAll("#delete-task-list .task-search-row"),
+				function (row) { return row.dataset.name; });
+			if (names.indexOf(input.value.trim()) === -1) {
+				message.textContent = "[Choose one of your tasks from the list.]";
+				return false;
+			}
+			message.textContent = "";
+			return true;
+    	}
+    </script>
+
+    <script id="available-tags-data" type="application/json">
+        {{ available_tags | tojson }}
+    </script>
+
+    <script>
+        // Tags already used by the logged-in user.
+        const availableTags = JSON.parse(
+            document.getElementById("available-tags-data").textContent
+        );
+
+        function setupTagAutocomplete(inputId, suggestionsId) {
+            const input = document.getElementById(inputId);
+            const suggestions = document.getElementById(suggestionsId);
+
+            if (!input || !suggestions) {
+                return;
+            }
+
+            input.addEventListener("input", function () {
+                const value = input.value;
+
+                // Find the beginning of the tag currently being typed.
+                const lastComma = value.lastIndexOf(",");
+                const currentTagStart = lastComma + 1;
+
+                const currentTag = value
+                    .substring(currentTagStart)
+                    .trim();
+
+                suggestions.innerHTML = "";
+
+                // Do not display suggestions for an empty tag.
+                if (!currentTag) {
+                    suggestions.style.display = "none";
+                    return;
+                }
+
+                // Find matching tags, ignoring capitalization.
+                const matches = availableTags.filter(tag =>
+                    tag.toLowerCase().includes(currentTag.toLowerCase())
+                    && tag.toLowerCase() !== currentTag.toLowerCase()
+                );
+
+                if (matches.length === 0) {
+                    suggestions.style.display = "none";
+                    return;
+                }
+
+                // Display at most 8 suggestions.
+                matches.slice(0, 8).forEach(tag => {
+                    const option = document.createElement("button");
+
+                    option.type = "button";
+                    option.className = "tag-suggestion";
+                    option.textContent = tag;
+
+                    option.addEventListener("mousedown", function (event) {
+                        // Prevent the input from losing focus before selection.
+                        event.preventDefault();
+
+                        const beforeCurrentTag = value.substring(
+                            0,
+                            currentTagStart
+                        );
+
+                        input.value = beforeCurrentTag + tag;
+
+                        suggestions.innerHTML = "";
+                        suggestions.style.display = "none";
+
+                        input.focus();
+                        input.setSelectionRange(
+                            input.value.length,
+                            input.value.length
+                        );
+                    });
+
+                    suggestions.appendChild(option);
+                });
+
+                suggestions.style.display = "block";
+            });
+
+            // Hide suggestions when the user clicks elsewhere.
+            document.addEventListener("click", function (event) {
+                if (
+                    !input.contains(event.target) &&
+                    !suggestions.contains(event.target)
+                ) {
+                    suggestions.style.display = "none";
+                }
+            });
+        }
+
+        setupTagAutocomplete(
+            "tags_add",
+            "tags_add_suggestions"
+        );
+
+        setupTagAutocomplete(
+            "tags_update",
+            "tags_update_suggestions"
+        );
+    </script>
+
+    <script id="available-task-items-data" type="application/json">
+        {{ available_task_items | tojson }}
+    </script>
+
+    <script>
+        const availableTaskItems = JSON.parse(
+            document.getElementById("available-task-items-data").textContent
+        );
+
+        const taskInput = document.getElementById("task-update-input");
+        const taskSuggestions = document.getElementById(
+            "task-update-suggestions"
+        );
+
+        function showTaskSuggestions() {
+            const search = taskInput.value.trim().toLowerCase();
+
+            taskSuggestions.replaceChildren();
+
+            const matches = availableTaskItems.filter(item =>
+                item.toLowerCase().includes(search)
+            );
+
+            if (matches.length === 0) {
+                taskSuggestions.style.display = "none";
+                return;
+            }
+
+            matches.forEach(item => {
+                const suggestion = document.createElement("div");
+
+                suggestion.classList.add("task-suggestion");
+                suggestion.textContent = item;
+
+                suggestion.addEventListener("mousedown", event => {
+                    // Prevent the input from losing focus before selection.
+                    event.preventDefault();
+
+                    taskInput.value = item;
+                    taskSuggestions.style.display = "none";
+                });
+
+                taskSuggestions.appendChild(suggestion);
+            });
+
+            taskSuggestions.style.display = "block";
+        }
+
+        taskInput.addEventListener("input", showTaskSuggestions);
+        taskInput.addEventListener("focus", showTaskSuggestions);
+
+        taskInput.addEventListener("blur", () => {
+            taskSuggestions.style.display = "none";
+        });
+    </script>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const searchInput = document.getElementById("task-search");
+            const hiddenInput = document.getElementById("task-update-input");
+            const dropdown = document.getElementById("task-dropdown-options");
+            const taskDropdown = document.getElementById("task-dropdown");
+
+            // Update form fields.
+            const tagsInput = document.getElementById("tags_update");
+            const statusInput = document.getElementById("status_update");
+            const startInput = document.getElementById("start_update");
+            const dueInput = document.getElementById("due_update");
+            const finishedInput = document.getElementById("finished_update");
+
+            // Task information supplied by Flask.
+            const taskDataElement = document.getElementById("update-task-data");
+
+            if (
+                !searchInput ||
+                !hiddenInput ||
+                !dropdown ||
+                !taskDropdown
+            ) {
+                return;
+            }
+
+            let updateTaskData = {};
+
+            if (taskDataElement) {
+                try {
+                    updateTaskData = JSON.parse(taskDataElement.textContent);
+                } catch (error) {
+                    console.error("Could not load task information:", error);
+                }
+            }
+
+            const options = Array.from(
+                dropdown.querySelectorAll(".option")
+            );
+
+            const isReadonly = searchInput.readOnly;
+
+            // Keep the visible task name and submitted hidden field synchronized.
+            hiddenInput.value = searchInput.value;
+
+            // Populate the update form using the selected task's existing values.
+            function populateUpdateFields(item) {
+                const task = updateTaskData[item];
+
+                if (!task) {
+                    console.warn("No stored information found for task:", item);
+                    return;
+                }
+
+                tagsInput.value = task.tags || "";
+                statusInput.value = task.status || "";
+                startInput.value = task.started || "";
+                dueInput.value = task.due || "";
+                finishedInput.value = task.finished || "";
+            }
+
+            // Clear the update fields while the user is searching for another task.
+            function clearUpdateFields() {
+                if (tagsInput) {
+                    tagsInput.value = "";
+                }
+
+                if (statusInput) {
+                    statusInput.value = "";
+                }
+
+                if (startInput) {
+                    startInput.value = "";
+                }
+
+                if (dueInput) {
+                    dueInput.value = "";
+                }
+
+                if (finishedInput) {
+                    finishedInput.value = "";
+                }
+            }
+
+            function filterOptions() {
+                const searchTerm = searchInput.value.toLowerCase().trim();
+                let visibleCount = 0;
+
+                options.forEach(function (option) {
+                    const itemName = option.textContent.trim().toLowerCase();
+                    const matches = itemName.includes(searchTerm);
+
+                    option.style.display = matches ? "block" : "none";
+
+                    if (matches) {
+                        visibleCount++;
+                    }
+                });
+
+                let noResults = dropdown.querySelector(".no-results");
+
+                if (visibleCount === 0) {
+                    if (!noResults) {
+                        noResults = document.createElement("div");
+                        noResults.className = "option no-results";
+                        noResults.textContent = "No matching tasks found";
+                        dropdown.appendChild(noResults);
+                    }
+                } else if (noResults) {
+                    noResults.remove();
+                }
+            }
+
+            function showDropdown() {
+                if (isReadonly) {
+                    return;
+                }
+
+                filterOptions();
+                dropdown.classList.add("show");
+            }
+
+            function hideDropdown() {
+                dropdown.classList.remove("show");
+            }
+
+            // Show the dropdown when the user focuses on the search field.
+            searchInput.addEventListener("focus", showDropdown);
+
+            // Filter tasks as the user types.
+            searchInput.addEventListener("input", function () {
+                // Do not submit a task name until an existing task is selected.
+                hiddenInput.value = "";
+
+                // Avoid displaying the previous task's values while searching.
+                clearUpdateFields();
+
+                showDropdown();
+            });
+
+            // Select a task from the dropdown.
+            options.forEach(function (option) {
+                option.addEventListener("mousedown", function (event) {
+                    // Prevent the search input from losing focus before selection.
+                    event.preventDefault();
+
+                    const selectedItem = option.dataset.value;
+
+                    // Update both the visible and submitted task names.
+                    searchInput.value = selectedItem;
+                    hiddenInput.value = selectedItem;
+
+                    // Populate the remaining fields with the selected task's values.
+                    populateUpdateFields(selectedItem);
+
+                    hideDropdown();
+                });
+            });
+
+            // Close the dropdown when clicking outside it.
+            document.addEventListener("click", function (event) {
+                if (!taskDropdown.contains(event.target)) {
+                    hideDropdown();
+                }
+            });
+
+            // Initially filter the available tasks.
+            if (!isReadonly) {
+                filterOptions();
+            }
+
+            // Do not allow an arbitrary task name to be submitted.
+            searchInput.addEventListener("blur", function () {
+                const enteredItem = searchInput.value.trim();
+
+                const validItem = options.some(function (option) {
+                    return option.dataset.value === enteredItem;
+                });
+
+                if (!validItem) {
+                    searchInput.value = "";
+                    hiddenInput.value = "";
+                    clearUpdateFields();
+                }
+            });
+
+            // Prevent Enter from submitting while navigating the dropdown.
+            searchInput.addEventListener("keydown", function (event) {
+                if (event.key === "Enter") {
+                    event.preventDefault();
+                }
+            });
+        });
+    </script>
+{% endblock %}

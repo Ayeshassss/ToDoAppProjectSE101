@@ -1,0 +1,171 @@
+
+/* ==========================================
+   Main Dashboard Layout
+   ========================================== */
+.content_body {
+    display: flex;
+    flex-direction: column;
+    gap: 25px;
+    margin-top: 20px;
+}
+
+/* ==========================================
+   Row 1: Today & Tomorrow (Side-by-Side)
+   ========================================== */
+#today-and-tomorrow {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 25px;
+    width: 100%;
+}
+
+#today, #tomorrow {
+    flex: 1;
+    min-width: 300px; /* Stacks vertically on small mobile screens */
+    background-color: #ffffff;
+    padding: 25px;
+    border-radius: 8px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+    border: 1px solid #e1e4e8;
+}
+
+/* ==========================================
+   Row 2 & 3: Full-Width Sections
+   ========================================== */
+/* Targets the Next Task Suggestion div and the Upcoming Week div */
+#next-suggest, #upcoming {
+    width: 100%;
+    box-sizing: border-box;
+    background-color: #ffffff;
+    padding: 25px;
+    border-radius: 8px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+    border: 1px solid #e1e4e8;
+}
+
+/* Section Headings */
+.content_body h2 {
+    margin-top: 0;
+    margin-bottom: 15px;
+    color: #333;
+    border-bottom: 2px solid #f0f0f0;
+    padding-bottom: 10px;
+    font-size: 1.25rem;
+}
+
+/* ==========================================
+   Task Table Styling
+   ========================================== */
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10px;
+    font-size: 0.95rem;
+}
+
+th, td {
+    padding: 12px 15px;
+    text-align: left;
+    border: none;
+    border-bottom: 1px solid #e1e4e8;
+}
+
+th {
+    background-color: #f8f9fa;
+    color: #555;
+    font-weight: bold;
+}
+
+tr:hover {
+    background-color: #f9fbfd;
+}
+
+/* ==========================================
+   Action Buttons (Finish & Edit)
+   ========================================== */
+table button {
+    padding: 6px 12px;
+    border: none;
+    border-radius: 4px;
+    font-size: 0.85rem;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+/* Finish Button */
+table form button[type="submit"] {
+    background-color: #28a745;
+    color: white;
+}
+
+table form button[type="submit"]:hover {
+    background-color: #218838;
+}
+
+/* Edit Button */
+table a button[type="button"] {
+    background-color: #0066cc;
+    color: white;
+}
+
+table a button[type="button"]:hover {
+    background-color: #0052a3;
+}
+
+table a {
+    text-decoration: none;
+}
+
+/* ==========================================
+   Flash Messages
+   ========================================== */
+.flashfield {
+    width: 100%;
+}
+
+.flashfield p {
+    background-color: #fff3cd;
+    color: #856404;
+    border: 1px solid #ffeeba;
+    padding: 12px 20px;
+    border-radius: 4px;
+    margin: 0 0 10px 0;
+    font-size: 0.95rem;
+}
+
+/* Issue #20 Today table and shared action buttons */
+#today { overflow-x: auto; }
+.task-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.task-actions form { margin: 0; }
+.task-actions a.action-edit { display: inline-block; padding: 6px 12px; border-radius: 4px; background: #0066cc; color: white; font-size: 0.85rem; font-weight: bold; }
+.task-actions a.action-edit:hover { background: #0052a3; }
+
+/* Issue #26 Next Task Suggestion */
+.next-task p { margin: 0 0 8px 0; }
+.next-task-name { font-size: 1.1rem; }
+.next-task .task-actions button[type="submit"] {
+    padding: 6px 12px;
+    border: none;
+    border-radius: 4px;
+    background-color: #28a745;
+    color: white;
+    font-size: 0.85rem;
+    font-weight: bold;
+    cursor: pointer;
+}
+.next-task .task-actions button[type="submit"]:hover { background-color: #218838; }
+
+/* All Tasks page: Edit / Finished buttons */
+#all-tasks { overflow-x: auto; }
+#all-tasks .task-actions button[type="submit"] {
+    padding: 6px 12px;
+    border: none;
+    border-radius: 4px;
+    background-color: #28a745;
+    color: white;
+    font-size: 0.85rem;
+    font-weight: bold;
+    cursor: pointer;
+}
+#all-tasks .task-actions button[type="submit"]:hover { background-color: #218838; }

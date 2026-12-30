@@ -1,0 +1,67 @@
+
+{% if tomorrow_tasks %}
+<table class="today-table">
+    <thead>
+        <tr>
+            <th>Task Item/Name</th>
+            <th>Tags</th>
+            <th>Status</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+
+    <tbody>
+        {% for task in tomorrow_tasks %}
+        <tr>
+            <td>{{ task['item'] }}</td>
+
+            <td>
+                {{ task['tags'] or 'No tags' }}
+            </td>
+
+            <td>
+                {{ task['status'].title() }}
+            </td>
+
+            <td>
+                <div class="task-actions">
+                    <a
+                        class="action-edit"
+                        href="{{ url_for(
+                            'edit_today_task',
+                            item=task['item']
+                        ) }}"
+                    >
+                        Edit
+                    </a>
+
+                    <form
+                        action="{{ url_for('finish_task') }}"
+                        method="POST"
+                    >
+                        <input
+                            type="hidden"
+                            name="item"
+                            value="{{ task['item'] }}"
+                        >
+
+                        <input
+                            type="hidden"
+                            name="csrf_token"
+                            value="{{ csrf_token() }}"
+                        >
+
+                        <button type="submit">
+                            Finished
+                        </button>
+                    </form>
+                </div>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+{% else %}
+    <p>No unfinished tasks due tomorrow.</p>
+{% endif %}

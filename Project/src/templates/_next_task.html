@@ -1,0 +1,23 @@
+{% if next_task %}
+<div class="next-task">
+    <p class="next-task-name"><strong>{{ next_task['item'] }}</strong></p>
+    <p>
+        Due: {{ next_task['due'].strftime('%Y-%m-%d') if next_task['due'] else 'No due date' }}
+        {% if next_task['started'] %} · Started: {{ next_task['started'].strftime('%Y-%m-%d') }}{% endif %}
+    </p>
+    <p>
+        Status: {{ next_task['status'].title() }}
+        {% if next_task['tags'] %} · Tags: {{ next_task['tags'].split(',') | join(', ') }}{% endif %}
+    </p>
+    <div class="task-actions">
+        <a class="action-edit" href="{{ url_for('edit_today_task', item=next_task['item']) }}">Edit</a>
+        <form action="{{ url_for('finish_task') }}" method="POST">
+            <input type="hidden" name="item" value="{{ next_task['item'] }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit">Finished</button>
+        </form>
+    </div>
+</div>
+{% else %}
+    <p>No unfinished tasks. You're all caught up!</p>
+{% endif %}
